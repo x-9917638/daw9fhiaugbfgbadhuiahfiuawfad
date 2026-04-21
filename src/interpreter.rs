@@ -167,22 +167,17 @@ impl Interpreter {
                 Ok(Value::StringVal(buf))
             }
             Expr::WriteFile([path_e, content_e]) => {
-                let path =
-                    match self.eval_expr(path_e)? {
-                        Value::StringVal(s) => s,
-                        _ => return Err(
-                            "Expected string type for argument 1 `path` in call to write_file()"
-                                .into(),
-                        ),
-                    };
-                let content =
-                    match self.eval_expr(content_e)? {
-                        Value::StringVal(s) => s,
-                        _ => return Err(
-                            "Expected string type for argument 2 `content` in call to write_file()"
-                                .into(),
-                        ),
-                    };
+                let Value::StringVal(path) = self.eval_expr(path_e)? else {
+                    return Err(
+                        "Expected string type for argument 1 `path` in call to write_file()".into(),
+                    );
+                };
+                let Value::StringVal(content) = self.eval_expr(content_e)? else {
+                    return Err(
+                        "Expected string type for argument 2 `content` in call to write_file()"
+                            .into(),
+                    );
+                };
                 File::create(path)?.write_all(content.as_bytes())?;
                 Ok(Value::Nil)
             }

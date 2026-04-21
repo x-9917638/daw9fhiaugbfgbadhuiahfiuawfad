@@ -17,20 +17,17 @@ lalrpop_mod!(
 
 fn main() {
     let cli = Cli::parse();
-    let source = match cli.file_path {
-        Some(p) => match std::fs::read(p).map(|b| String::from_utf8(b).unwrap()) {
-            Ok(c) => c,
-            Err(e) => {
-                eprintln!("{e}");
-                std::process::exit(1);
-            }
-        },
-        None => {
-            println!("No file specified, reading stdin.");
-            let mut buf = Vec::new();
-            stdin().read_to_end(&mut buf).unwrap();
-            String::from_utf8(buf).unwrap()
+    let source = if let Some(p) = cli.file_path { match std::fs::read(p).map(|b| String::from_utf8(b).unwrap()) {
+        Ok(c) => c,
+        Err(e) => {
+            eprintln!("{e}");
+            std::process::exit(1);
         }
+    } } else {
+        println!("No file specified, reading stdin.");
+        let mut buf = Vec::new();
+        stdin().read_to_end(&mut buf).unwrap();
+        String::from_utf8(buf).unwrap()
     };
 
     let parser = ProgramParser::new();
