@@ -1,4 +1,3 @@
-use lalrpop;
 fn main() {
     lalrpop::Configuration::default()
         .always_use_colors()

@@ -1,6 +1,7 @@
-#[derive(Clone)]
+#[derive(Clone, Debug)]
 pub enum Expr {
     Number(f64),
+    Nil,
     StringLiteral(String),
     Bool(bool),
     Variable(String),
@@ -11,7 +12,7 @@ pub enum Expr {
     WriteFile([Box<Expr>; 2]),
 }
 
-#[derive(Clone)]
+#[derive(Clone, Debug)]
 pub enum Op {
     Add,
     Sub,
@@ -19,10 +20,13 @@ pub enum Op {
     Div,
     Eq,
     Lt,
+    Le,
     Gt,
+    Ge,
 }
 
-#[derive(Clone)]
+#[allow(clippy::enum_variant_names)]
+#[derive(Clone, Debug)]
 pub enum Statement {
     Puts(Expr),
     Assign(String, Expr),

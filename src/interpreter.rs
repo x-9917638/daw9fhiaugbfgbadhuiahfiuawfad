@@ -4,6 +4,7 @@ use crate::ast::{Expr, Op, Statement};
 use std::{
     collections::HashMap,
     error::Error,
+    fmt::Display,
     fs::File,
     io::{Read, Write},
 };
@@ -55,8 +56,8 @@ impl Interpreter {
         }
     }
 
-    pub fn run(&mut self, program: Vec<Statement>) -> Result<(), Box<dyn Error>> {
-        for stmt in &program {
+    pub fn run(&mut self, program: &[Statement]) -> Result<(), Box<dyn Error>> {
+        for stmt in program {
             self.exec_statement(stmt)?;
         }
         Ok(())
@@ -77,7 +78,7 @@ impl Interpreter {
             }
             Statement::If(cond, body, else_body) => {
                 let val = self.eval_expr(cond)?;
-                if self.is_truthy(&val) {
+                if Self::is_truthy(&val) {
                     for s in body {
                         if let Some(ret) = self.exec_statement(s)? {
                             return Ok(Some(ret));
@@ -95,7 +96,7 @@ impl Interpreter {
             Statement::While(cond, body) => {
                 loop {
                     let val = self.eval_expr(cond)?;
-                    if !self.is_truthy(&val) {
+                    if !Self::is_truthy(&val) {
                         break;
                     }
                     for s in body {
@@ -140,7 +141,7 @@ impl Interpreter {
             Expr::BinOp(left, op, right) => {
                 let l = self.eval_expr(left)?;
                 let r = self.eval_expr(right)?;
-                self.eval_binop(l, op, r)
+                Self::eval_binop(l, op, r)
             }
             Expr::Call(name, args) => {
                 let evaluated_args: Result<Vec<Value>, Box<dyn Error>> =
@@ -149,9 +150,8 @@ impl Interpreter {
                 self.call_function(name, evaluated_args)
             }
             Expr::Fetch(expr) => {
-                let uri = match self.eval_expr(expr)? {
-                    Value::StringVal(s) => s,
-                    _ => return Err("Expected string type in call to fetch()".into()),
+                let Value::StringVal(uri) = self.eval_expr(expr)? else {
+                    return Err("Expected string type in call to fetch()".into());
                 };
 
                 Ok(Value::StringVal(
@@ -159,9 +159,8 @@ impl Interpreter {
                 ))
             }
             Expr::ReadFile(expr) => {
-                let uri = match self.eval_expr(expr)? {
-                    Value::StringVal(s) => s,
-                    _ => return Err("Expected string type in call to read_file()".into()),
+                let Value::StringVal(uri) = self.eval_expr(expr)? else {
+                    return Err("Expected string type in call to read_file()".into());
                 };
                 let mut buf = String::new();
                 File::open(uri)?.read_to_string(&mut buf)?;
@@ -184,13 +183,14 @@ impl Interpreter {
                                 .into(),
                         ),
                     };
-                File::create(path)?.write_all(&content.as_bytes())?;
+                File::create(path)?.write_all(content.as_bytes())?;
                 Ok(Value::Nil)
             }
+            Expr::Nil => Ok(Value::Nil),
         }
     }
 
-    fn eval_binop(&self, left: Value, op: &Op, right: Value) -> Result<Value, Box<dyn Error>> {
+    fn eval_binop(left: Value, op: &Op, right: Value) -> Result<Value, Box<dyn Error>> {
         match (left, op, right) {
             (Value::Number(a), Op::Add, Value::Number(b)) => Ok(Value::Number(a + b)),
             (Value::Number(a), Op::Sub, Value::Number(b)) => Ok(Value::Number(a - b)),
@@ -204,8 +204,19 @@ impl Interpreter {
             }
             (Value::Number(a), Op::Eq, Value::Number(b)) => Ok(Value::Bool(a == b)),
             (Value::Number(a), Op::Lt, Value::Number(b)) => Ok(Value::Bool(a < b)),
+            (Value::Number(a), Op::Le, Value::Number(b)) => Ok(Value::Bool(a <= b)),
             (Value::Number(a), Op::Gt, Value::Number(b)) => Ok(Value::Bool(a > b)),
+            (Value::Number(a), Op::Ge, Value::Number(b)) => Ok(Value::Bool(a >= b)),
             (Value::StringVal(a), Op::Add, Value::StringVal(b)) => {
+                Ok(Value::StringVal(format!("{a}{b}")))
+            }
+            (Value::StringVal(a), Op::Add, rhs) => {
+                let b: Box<dyn Display> = match rhs {
+                    Value::Number(b) => Box::new(b),
+                    Value::Bool(b) => Box::new(b),
+                    Value::Nil => Err(format!("cannot add \"{a}\" with `nil`"))?,
+                    Value::StringVal(_) => unreachable!(),
+                };
                 Ok(Value::StringVal(format!("{a}{b}")))
             }
             (Value::StringVal(a), Op::Eq, Value::StringVal(b)) => Ok(Value::Bool(a == b)),
@@ -248,7 +259,7 @@ impl Interpreter {
         Ok(result)
     }
 
-    fn is_truthy(&self, val: &Value) -> bool {
+    fn is_truthy(val: &Value) -> bool {
         match val {
             Value::Bool(b) => *b,
             Value::Number(n) => *n != 0.0,

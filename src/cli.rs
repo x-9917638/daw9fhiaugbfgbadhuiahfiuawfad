@@ -10,7 +10,7 @@ impl Cli {
         let argc = argv.len();
 
         if argc > 2 {
-            eprintln!("Got {} arguments, expected 2.", argc);
+            eprintln!("Got {argc} arguments, expected 2.");
             std::process::exit(1);
         }
 
@@ -22,11 +22,11 @@ impl Cli {
                 println!("\nOptions:\n  -h, --help  Print this help");
                 std::process::exit(0)
             }
-            return Self {
+            Self {
                 file_path: Some(PathBuf::from(&argv[1])),
-            };
+            }
         } else {
-            return Self { file_path: None };
-        };
+            Self { file_path: None }
+        }
     }
 }

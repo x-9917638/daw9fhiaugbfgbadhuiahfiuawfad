@@ -10,7 +10,7 @@ use lalrpop_util::lalrpop_mod;
 use interpreter::Interpreter;
 
 lalrpop_mod!(
-    #[allow(clippy::ptr_arg)]
+    #[allow(clippy::pedantic)]
     #[rustfmt::skip]
     grammar
 );
@@ -40,7 +40,7 @@ fn main() {
     });
 
     let mut interp = Interpreter::new();
-    if let Err(e) = interp.run(program) {
+    if let Err(e) = interp.run(&program) {
         eprintln!("Runtime error: {e}");
         std::process::exit(1);
     }

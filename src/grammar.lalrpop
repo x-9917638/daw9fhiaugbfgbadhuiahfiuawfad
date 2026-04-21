@@ -38,7 +38,9 @@ Expr: Expr = {
 
 Compare: Expr = {
     <l:Compare> "<" <r:AddSub> => Expr::BinOp(Box::new(l), Op::Lt, Box::new(r)),
+    <l:Compare> "<=" <r:AddSub> => Expr::BinOp(Box::new(l), Op::Le, Box::new(r)),
     <l:Compare> ">" <r:AddSub> => Expr::BinOp(Box::new(l), Op::Gt, Box::new(r)),
+    <l:Compare> ">=" <r:AddSub> => Expr::BinOp(Box::new(l), Op::Ge, Box::new(r)),
     <e:AddSub> => e,
 };
 
@@ -56,6 +58,7 @@ MulDiv: Expr = {
 
 Atom: Expr = {
     <n:Num> => Expr::Number(n),
+    "nil" => Expr::Nil,
     "fetch" "(" <e:Expr> ")" => Expr::Fetch(Box::new(e)),
     "read_file" "(" <e:Expr> ")" => Expr::ReadFile(Box::new(e)),
     "write_file" "(" <path:Expr> "," <content:Expr> ")" => Expr::WriteFile([Box::new(path), Box::new(content)]),
